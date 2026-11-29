@@ -108,9 +108,12 @@ test('drafts are trimmed and appended to the session cache', () => {
 });
 
 test('date and venue step opens with nothing selected until a day is tapped', async () => {
+  // Pin the clock so the calendar opens on the month this test taps in; the
+  // default 8:00 PM slot is still ahead of the pinned time.
+  const now = new Date(2026, 10, 8, 9, 0);
   let tree;
   await act(async () => {
-    tree = create(<BookingDateVenueScreen navigation={{ navigate: jest.fn() }} />);
+    tree = create(<BookingDateVenueScreen navigation={{ navigate: jest.fn() }} now={now} />);
   });
 
   const text = textOf(tree);
@@ -119,7 +122,7 @@ test('date and venue step opens with nothing selected until a day is tapped', as
   expect(text).toContain('DATE & VENUE');
   expect(text).toContain('REVIEW');
   expect(text).toContain('REQUEST');
-  expect(text).toContain(formatMonthYear(getEarliestBookableDate()));
+  expect(text).toContain(formatMonthYear(getEarliestBookableDate(now)));
   expect(text).toContain('SELECT A TIME');
   expect(text).toContain('12:00 AM');
   expect(text).toContain('8:00 PM');
