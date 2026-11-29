@@ -12,7 +12,7 @@ There is **no backend**. Authentication, bookings, date locking, settings, fees 
 | Navigation | `@react-navigation/native-stack`, single stack in `App.js` |
 | Language | JavaScript (no TypeScript/typecheck) |
 | Styling | React Native `StyleSheet`, shared theme in `src/theme.js` |
-| Testing | Jest + `jest-expo`, 22 suites |
+| Testing | Jest + `jest-expo`, 36 suites / 234 tests |
 | Platforms | iOS, Android, web (Expo Go or simulator/emulator) |
 | Backend | None — all services are local mocks |
 
@@ -30,7 +30,7 @@ There is **no backend**. Authentication, bookings, date locking, settings, fees 
 - **Responsive redesign:** phone-first layouts plus tablet and desktop arrangements for the dashboard, events feed, date and venue step, review, receipt and manage screens, including equal-width footers and clearer phone headers.
 - **Supporting screens:** account settings, fee review, checkout and the admin fleet manifest.
 - **Accessibility (OSPSA-457):** an **Accessibility mode** master toggle plus text size, high-contrast colours, large touch targets and reduced motion that adapt every screen, with built-in image and control descriptions for screen readers.
-- **Verification:** 28 Jest suites covering routing, booking state, payments, event details, sign-off, accessibility, services and every responsive breakpoint.
+- **Verification:** 36 Jest suites covering routing, booking state, payments, event details, sign-off, accessibility, fleet/LAANC operations, services and every responsive breakpoint.
 
 ## Install and run
 
@@ -334,9 +334,10 @@ npm run check
 npx expo export --platform all
 ```
 
-Current suite count (18 November 2026): **28 Jest suites**.
+Current suite count (29 November 2026): **36 Jest suites / 234 tests**.
 
 - Run `npm install` before `npm test`: the event-details, QR-code and sign-off screens add `expo-document-picker`, `react-native-qrcode-svg` and `react-native-svg`.
+- `jest.setup.js` mounts a trivial tree once per worker so the first test in a file does not pay React Native's one-time renderer/module init inside its timeout. Keep it: without it the three heaviest render suites (`employeeEvents`, `liabilityClauses`, `bookingWizard`) time out on a cold or loaded machine. `testTimeout` is 20 s for the same reason.
 - `npm test -- --runInBand` runs every suite once.
 - `expo export --platform all` builds the web, Android and iOS bundles from the same install.
 
@@ -365,6 +366,17 @@ Current suite count (18 November 2026): **28 Jest suites**.
 | `bookingTimezoneSync.test.js` | Postal-code time zone overrides the saved preference |
 | `postalCodeTimeZones.test.js` | Singapore, US ZIP prefixes, London/Sydney/Tokyo, unsupported codes |
 | `manifest.test.js` | Fleet manifest rendering and search filtering |
+| `adminDashboard.test.js` | Admin destination grid, fleet availability, admin header without employee nav |
+| `equipmentReadiness.test.js` | OSPSA-254 missing-equipment detection, readiness lock and audit trail |
+| `missingEquipmentAlert.test.js` | Alert screen flagged assets, launch block and safety actions |
+| `droneDowntime.test.js` | Downtime states, open follow-ups, scheduling and audit records |
+| `droneDowntimeScreen.test.js` | Flag/service screen states and follow-up close flows |
+| `droneUsageService.test.js` | Mission records, derived flight time and flight count |
+| `laancDashboard.test.js` | OSPSA-63 cohort compliance, launch gate and fleet tab routing |
+| `fleetBottomNav.test.js` | Fleet tab bar lime theme, active tab and inactive labels |
+| `pendingSignatures.test.js` | Signer directory, resend confirmation and compliance alert colours |
+| `showAuthorization.test.js` | Launch gate, pending signatures and liability sections |
+| `confirmationPopup.test.js` | Popup fade-in, replay and self-dismiss behaviour |
 
 Tests use `react-test-renderer` with `jest-expo`; there are no snapshot tests.
 
@@ -374,6 +386,9 @@ Tests use `react-test-renderer` with `jest-expo`; there are no snapshot tests.
 App.js                                Navigation stack, offline overlay, NetInfo config
 app.json                              Expo app config and web bundler
 package.json / package-lock.json      Dependencies, scripts, Jest preset
+jest.setup.js                         Per-worker render warm-up shared by every suite
+AGENTS.md                             Shared rules for every AI coding tool
+.github/pull_request_template.md      PR checklist: tests, lockfile, responsive widths
 assets/orion-skys-logo.png            Brand logo used by the header and welcome screen
 src/
   theme.js                            Colors, high-contrast tokens, spacing, mono font, responsive breakpoints
@@ -439,13 +454,7 @@ __tests__/                            Jest suites listed above
 
 This checkout uses the remote `origin` → `https://github.com/JonathanDLee24/Orion-Skys-Smartphone-App.git`.
 
-Current state (13 November 2026):
-
-| Branch | Status | Contents |
-| --- | --- | --- |
-| `main` | published | Baseline. Includes payments (PR #10), the QR scan page (PR #13), PDF dossier (PR #14), client sign-off (PR #15), the OSPSA-68 events dashboard (PR #16), event details (PR #17), the employee QR page (PR #18), splash/login (PR #19) and login protections (PR #20) |
-| `OSPSA-68-events-dashboard` | merged | Your events dashboard, cancelled-show archive and responsive layout pass (PR #16) |
-| `OSPSA-286-admin-dashboard` | open work | Admin dashboard destinations and admin-mode routing; it branched from the pre-merge OSPSA-68 tip, so merge `main` before opening its PR |
+Branch off the current `main`, merge `main` back in before opening the PR, and use `.github/pull_request_template.md`. The checklist is the definition of done: full `npm test`, `package-lock.json` with any dependency change, and a pass at phone, tablet and desktop widths. AI-assisted work follows `AGENTS.md`.
 
 Push a feature branch and open its pull request into `main`:
 
