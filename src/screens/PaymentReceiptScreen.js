@@ -11,6 +11,7 @@ import {
   describeAuditEntry,
   downloadArchivedReceiptPdf,
   downloadReceiptPdf,
+  fetchDossierContract,
   fetchDossierReceipt,
   fetchReceiptAuditLog,
   formatReceiptAmount,
@@ -49,6 +50,55 @@ function RecordRow({ label, value, valueStyle, icon, last }) {
       </View>
       {!last && <View style={s.divider} />}
     </>
+  );
+}
+
+// Which contract, event and client this receipt is filed against.
+function ContractRecord({ contract, dossier }) {
+  const s = useScreenStyles();
+  const theme = useAccessibilityColors();
+  return (
+    <View testID="contract-record" style={[s.card, { borderColor: theme.accent }]}>
+      <Text style={[s.label, styles.recordHeading]}>// CONTRACT & EVENT RECORD</Text>
+      <RecordRow label="Contract" value={contract?.contractId || 'Not on file'} valueStyle={styles.mono} />
+      <RecordRow label="Event" value={contract?.event || dossier.event} />
+      <RecordRow label="Client" value={contract?.client || 'Not on file'} valueStyle={styles.bold} />
+      <RecordRow
+        label="Contract Total"
+        value={contract ? formatReceiptAmount(contract.total, contract.currency) : '—'}
+        valueStyle={styles.mono}
+        last
+      />
+    </View>
+  );
+}
+
+// Attachment state, and whether the dossier can be compiled with it.
+function ReceiptStatus({ attached, contractId }) {
+  return (
+    <View
+      testID="receipt-status"
+      accessible
+      accessibilityLiveRegion="polite"
+      style={[styles.statusCard, attached ? styles.statusAttached : styles.statusMissing]}
+    >
+      <View style={[styles.statusIcon, attached ? styles.statusIconAttached : styles.statusIconMissing]}>
+        <Text style={styles.statusIconText}>{attached ? '✓' : '!'}</Text>
+      </View>
+      <View style={styles.statusCopy}>
+        <Text style={[styles.statusTitle, attached ? styles.attachedText : styles.missingText]}>
+          {attached ? 'RECEIPT ATTACHED' : 'MISSING RECEIPT'}
+        </Text>
+        <Text style={styles.statusBody}>
+          {attached
+            ? `Linked to ${contractId ? `contract ${contractId} and ` : ''}this show's dossier.`
+            : 'Attach an itemized PDF receipt before compiling the show dossier.'}
+        </Text>
+        <Text style={[styles.statusAvailability, attached ? styles.attachedText : styles.missingText]}>
+          {`DOSSIER: ${attached ? 'READY FOR COMPILATION' : 'WAITING FOR RECEIPT'}`}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -192,6 +242,7 @@ export default function PaymentReceiptScreen({ navigation, route }) {
   const dossier = route?.params?.dossier || FALLBACK_DOSSIER;
   const adminMode = route?.params?.adminMode !== false;
   const [receipt, setReceipt] = useState(null);
+  const [contract, setContract] = useState(null);
   const [auditLog, setAuditLog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -203,9 +254,14 @@ export default function PaymentReceiptScreen({ navigation, route }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [nextReceipt, nextLog] = await Promise.all([fetchDossierReceipt(dossier.id), fetchReceiptAuditLog(dossier.id)]);
+      const [nextReceipt, nextLog, nextContract] = await Promise.all([
+        fetchDossierReceipt(dossier.id),
+        fetchReceiptAuditLog(dossier.id),
+        fetchDossierContract(dossier.id),
+      ]);
       setReceipt(nextReceipt);
       setAuditLog(nextLog);
+      setContract(nextContract);
       setError('');
     } catch (err) {
       setError('Unable to load the payment receipt. Please try again.');
@@ -302,6 +358,13 @@ export default function PaymentReceiptScreen({ navigation, route }) {
         {loading && <Text style={s.body}>Loading payment receipt…</Text>}
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
 
+        {!loading && !error && (
+          <>
+            <ContractRecord contract={contract} dossier={dossier} />
+            <ReceiptStatus attached={Boolean(receipt)} contractId={contract?.contractId} />
+          </>
+        )}
+
         {!loading && !error && receipt && (
           <>
             <Pressable
@@ -335,9 +398,7 @@ export default function PaymentReceiptScreen({ navigation, route }) {
         )}
 
         {!loading && !error && !receipt && (
-          <View testID="no-receipt" style={s.card}>
-            <Text style={styles.emptyTitle}>No receipt attached</Text>
-            <Text style={[s.body, styles.emptyCopy]}>This dossier has no payment receipt. Attach a PDF to restore the financial record.</Text>
+          <View testID="no-receipt" style={styles.actions}>
             <ActionButton testID="attach-receipt" label="Attach receipt" disabled={busy} onPress={replace} />
           </View>
         )}
@@ -353,7 +414,7 @@ export default function PaymentReceiptScreen({ navigation, route }) {
                   <View key={entry.id}>
                     {index > 0 && <View style={[s.divider, styles.auditDivider]} />}
                     <View style={styles.auditRow}>
-                      <Text style={[styles.auditAction, entry.action === 'REMOVED' && styles.auditRemoved]}>{entry.action}</Text>
+                      <Text style={[styles.auditAction, entry.action === 'REMOVED' && styles.auditRemoved, entry.action === 'ATTACHED' && styles.auditAttached]}>{entry.action}</Text>
                       <Text style={styles.auditTime}>{new Date(entry.at).toLocaleString()}</Text>
                     </View>
                     <Text style={styles.auditDetail}>{describeAuditEntry(entry)}</Text>
@@ -413,13 +474,25 @@ const styles = StyleSheet.create({
   actionText: { color: colors.text, fontFamily: monoFont, fontSize: 12, fontWeight: '700' },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.72 },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 6 },
-  emptyCopy: { marginBottom: 14 },
+  statusCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 7, padding: 14, marginBottom: 14 },
+  statusAttached: { backgroundColor: '#04241C', borderColor: colors.green },
+  statusMissing: { backgroundColor: '#231700', borderColor: colors.gold },
+  statusIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  statusIconAttached: { backgroundColor: colors.green },
+  statusIconMissing: { backgroundColor: colors.gold },
+  statusIconText: { color: colors.background, fontFamily: monoFont, fontSize: 17, fontWeight: '800' },
+  statusCopy: { flex: 1 },
+  statusTitle: { fontFamily: monoFont, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 4 },
+  statusBody: { color: colors.muted, fontSize: 12, lineHeight: 17 },
+  statusAvailability: { fontFamily: monoFont, fontSize: 10, fontWeight: '700', marginTop: 6 },
+  attachedText: { color: colors.green },
+  missingText: { color: colors.gold },
   auditHeading: { marginTop: 18 },
   auditDivider: { marginVertical: 10 },
   auditRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 },
   auditAction: { color: colors.gold, fontFamily: monoFont, fontSize: 10, fontWeight: '700' },
   auditRemoved: { color: colors.error },
+  auditAttached: { color: colors.green },
   auditTime: { color: colors.muted, fontFamily: monoFont, fontSize: 10 },
   auditDetail: { color: colors.text, fontSize: 13, marginBottom: 2 },
   auditActor: { color: colors.muted, fontFamily: monoFont, fontSize: 10 },

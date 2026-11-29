@@ -11,6 +11,7 @@ import {
   fetchDossierReceipt,
   fetchReceiptAuditLog,
   formatReceiptAmount,
+  formatUpdatedAgo,
   removeDossierReceipt,
   replaceDossierReceipt,
 } from '../src/services/paymentReceiptsService';
@@ -78,7 +79,8 @@ test('remove asks for confirmation, detaches the receipt and is audited', async 
   await act(async () => byTestId(tree, 'remove-receipt').props.onPress());
   await act(async () => byTestId(tree, 'remove-receipt-dialog-confirm').props.onPress());
   expect(await fetchDossierReceipt(dossier.id)).toBeNull();
-  expect(textOf(tree)).toContain('No receipt attached');
+  expect(textOf(tree)).toContain('MISSING RECEIPT');
+  expect(textOf(tree)).toContain('DOSSIER: WAITING FOR RECEIPT');
   expect(textOf(tree)).toContain('Removed TXN_SKY_99218_RECEIPT.pdf');
   await act(async () => tree.unmount());
 });
@@ -175,8 +177,65 @@ test('service keeps audit entries newest first and re-attaches after removal', a
   await removeDossierReceipt(dossier.id, { actor: 'Tester', at: new Date('2026-11-02T00:00:00Z') });
   await replaceDossierReceipt(dossier.id, { name: 'B.pdf' }, { at: new Date('2026-11-03T00:00:00Z') });
   const log = await fetchReceiptAuditLog(dossier.id);
-  expect(log.map((entry) => entry.action)).toEqual(['REPLACED', 'REMOVED', 'REPLACED']);
+  expect(log.map((entry) => entry.action)).toEqual(['ATTACHED', 'REMOVED', 'REPLACED']);
   expect(log[0].previousFileName).toBeNull();
   expect(log[1].actor).toBe('Tester');
   expect(formatReceiptAmount(12450, 'USD')).toBe('$12,450.00 USD');
+});
+
+test('shows the contract, event and client the receipt is attached to, and its status', async () => {
+  const tree = await render();
+  const text = textOf(tree);
+  for (const value of ['CONTRACT & EVENT RECORD', 'CTR-SF-2026-014', 'Neon Lights Festival', 'Apex Global Corp', '$24,900.00 USD']) {
+    expect(text).toContain(value);
+  }
+  expect(text).toContain('RECEIPT ATTACHED');
+  expect(text).toContain('DOSSIER: READY FOR COMPILATION');
+  await act(async () => tree.unmount());
+});
+
+test('attaching after a removal restores the receipt and is audited as ATTACHED', async () => {
+  DocumentPicker.getDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ name: 'RESTORED.pdf', uri: 'file:///restored.pdf' }] });
+  await removeDossierReceipt(dossier.id);
+  const tree = await render();
+  expect(textOf(tree)).toContain('MISSING RECEIPT');
+  await act(async () => byTestId(tree, 'attach-receipt').props.onPress());
+  expect(textOf(tree)).toContain('RECEIPT ATTACHED');
+  expect(textOf(tree)).toContain('Attached RESTORED.pdf');
+  expect((await fetchReceiptAuditLog(dossier.id))[0].action).toBe('ATTACHED');
+  await act(async () => tree.unmount());
+});
+
+test('dossier receipts card shows the real receipt status and refreshes on return', async () => {
+  let onFocus;
+  const navigation = { navigate: jest.fn(), goBack: jest.fn(), addListener: jest.fn((event, cb) => { onFocus = cb; return jest.fn(); }) };
+  let tree;
+  await act(async () => { tree = create(<DocumentDossierScreen navigation={navigation} route={{ params: { dossier, adminMode: true } }} />); });
+  const receiptsCard = () => textOf({ root: button(tree, 'Open payment receipts') });
+  expect(receiptsCard()).toContain('VERIFIED');
+  expect(receiptsCard()).toMatch(/1\s+DOC/);
+
+  await removeDossierReceipt(dossier.id);
+  await act(async () => { onFocus(); });
+  expect(receiptsCard()).toContain('MISSING');
+  expect(receiptsCard()).toMatch(/0\s+DOCS/);
+  expect(receiptsCard()).toContain('JUST NOW');
+  await act(async () => tree.unmount());
+});
+
+test('employees see the receipts card but cannot open the admin receipt page', async () => {
+  let tree;
+  await act(async () => { tree = create(<DocumentDossierScreen navigation={{ navigate: jest.fn() }} route={{ params: { dossier, adminMode: false } }} />); });
+  expect(tree.root.findAll((node) => node.props.accessibilityLabel === 'Open payment receipts')).toHaveLength(0);
+  expect(textOf(tree)).toContain('PAYMENT RECEIPTS');
+  await act(async () => tree.unmount());
+});
+
+test('updated times are shown relative to now', () => {
+  const now = new Date('2026-11-29T12:00:00Z');
+  expect(formatUpdatedAgo(null, now)).toBe('—');
+  expect(formatUpdatedAgo('2026-11-29T11:59:30Z', now)).toBe('JUST NOW');
+  expect(formatUpdatedAgo('2026-11-29T11:55:00Z', now)).toBe('5M AGO');
+  expect(formatUpdatedAgo('2026-11-29T09:00:00Z', now)).toBe('3H AGO');
+  expect(formatUpdatedAgo('2026-11-27T12:00:00Z', now)).toBe('2D AGO');
 });

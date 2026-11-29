@@ -7,12 +7,25 @@ import * as Sharing from 'expo-sharing';
 // for API calls should not require changes to PaymentReceiptScreen.
 
 export const RECEIPT_AUDIT_ACTIONS = {
+  ATTACHED: 'ATTACHED',
   REPLACED: 'REPLACED',
   REMOVED: 'REMOVED',
 };
 
 // Who is recorded in the audit log until admin sessions carry a real identity.
 export const DEFAULT_RECEIPT_ACTOR = 'Admin';
+
+// The contract each dossier's receipt belongs to. One record per show so the
+// receipt page, the dossier and the PDF all agree on event, client and totals.
+const CONTRACTS_BY_DOSSIER = {
+  'SKY-8902-A': {
+    contractId: 'CTR-SF-2026-014',
+    event: 'Neon Lights Festival',
+    client: 'Apex Global Corp',
+    total: 24900,
+    currency: 'USD',
+  },
+};
 
 const PLACEHOLDER_RECEIPT = {
   id: 'receipt-staging-downpayment',
@@ -69,8 +82,38 @@ export async function fetchReceiptAuditLog(dossierId) {
   return auditLogsByDossier.get(dossierId).map(copyAuditEntry);
 }
 
-// Swaps the attached file. The financial record stays with the dossier; only
-// the document changes.
+// The contract and client the dossier's receipt is attached to, or null when
+// the dossier has no contract on file.
+export async function fetchDossierContract(dossierId) {
+  const contract = CONTRACTS_BY_DOSSIER[dossierId];
+  return contract ? { ...contract } : null;
+}
+
+// What the dossier needs to show for its Payment Receipts group: whether a
+// receipt is attached (so the dossier is ready to compile) and when it last changed.
+export async function fetchReceiptSummary(dossierId) {
+  ensureDossier(dossierId);
+  const receipt = receiptsByDossier.get(dossierId);
+  const [latest] = auditLogsByDossier.get(dossierId);
+  return {
+    attached: Boolean(receipt),
+    fileName: receipt ? receipt.fileName : null,
+    updatedAt: latest ? latest.at : receipt?.paidAt || null,
+  };
+}
+
+// "JUST NOW", "5M AGO", "2H AGO", "3D AGO" for the dossier's UPDATED column.
+export function formatUpdatedAgo(iso, now = new Date()) {
+  if (!iso) return '—';
+  const minutes = Math.max(0, Math.floor((now - new Date(iso)) / 60000));
+  if (minutes < 1) return 'JUST NOW';
+  if (minutes < 60) return `${minutes}M AGO`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}H AGO`;
+  return `${Math.floor(minutes / (60 * 24))}D AGO`;
+}
+
+// Attaches a receipt, or swaps the attached file. The financial record stays
+// with the dossier; only the document changes.
 export async function replaceDossierReceipt(dossierId, file, { actor = DEFAULT_RECEIPT_ACTOR, at = new Date() } = {}) {
   if (!file?.name) throw new Error('Choose a PDF receipt to attach.');
   ensureDossier(dossierId);
@@ -80,7 +123,7 @@ export async function replaceDossierReceipt(dossierId, file, { actor = DEFAULT_R
   const updated = { ...(current || PLACEHOLDER_RECEIPT), fileName: file.name, fileUri: file.uri || null };
   receiptsByDossier.set(dossierId, updated);
   recordAudit(dossierId, {
-    action: RECEIPT_AUDIT_ACTIONS.REPLACED,
+    action: current ? RECEIPT_AUDIT_ACTIONS.REPLACED : RECEIPT_AUDIT_ACTIONS.ATTACHED,
     actor,
     at: at.toISOString(),
     fileName: file.name,
