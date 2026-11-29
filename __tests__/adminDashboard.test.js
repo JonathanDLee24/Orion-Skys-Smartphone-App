@@ -45,6 +45,7 @@ test('admin dashboard links to Orion Skys operational screens', async () => {
     ['Review contracts', 'AdminContracts'],
     ['Schedule', 'AdminSchedule'],
     ['Fleet', 'DroneManifest', { adminMode: true }],
+    ['Maintenance', 'MaintenanceWarning', { adminMode: true }],
     ['Contracts', 'AdminContracts'],
     ['Crew', 'QRCodeScanner', { adminMode: true }],
     ['Settings', 'AccountSettings', { adminMode: true }],
@@ -145,6 +146,8 @@ test('admin contract selection and dossier details return within admin navigatio
       />,
     );
   });
+  await act(async () => tree.root.findByProps({ accessibilityLabel: 'Open payment receipts' }).props.onPress());
+  expect(navigation.navigate).toHaveBeenLastCalledWith('PaymentReceiptAttachment', { adminMode: true });
   const backButton = tree.root.find((node) => node.props.accessibilityLabel === 'Back to contracts');
   await act(async () => backButton.props.onPress());
   expect(navigation.navigate).toHaveBeenLastCalledWith('AdminContracts');
