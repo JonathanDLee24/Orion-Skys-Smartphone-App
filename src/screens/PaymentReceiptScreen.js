@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import Text from '../components/AppText';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -14,6 +14,7 @@ import {
   fetchDossierReceipt,
   fetchReceiptAuditLog,
   formatReceiptAmount,
+  receiptDocumentRows,
   removeDossierReceipt,
   replaceDossierReceipt,
 } from '../services/paymentReceiptsService';
@@ -76,8 +77,44 @@ function ActionButton({ label, onPress, danger = false, disabled = false, testID
   );
 }
 
+// Native has no built-in PDF view (and Android's WebView cannot render PDFs),
+// so draw the same page the generated PDF contains with native views.
+function NativeReceiptDocument({ receipt, dossier }) {
+  return (
+    <ScrollView testID="receipt-native-document" style={styles.paper} contentContainerStyle={styles.paperContent}>
+      <Text style={styles.paperBrand}>ORION SKYS DRONES</Text>
+      <Text style={styles.paperHeading}>PAYMENT RECEIPT</Text>
+      <Text style={styles.paperTitle}>{receipt.title}</Text>
+      <View style={styles.paperRule} />
+      {receiptDocumentRows(receipt, dossier).map(([label, value]) => (
+        <View key={label} style={styles.paperRow}>
+          <Text style={styles.paperLabel}>{label}</Text>
+          <Text style={styles.paperValue}>{value}</Text>
+        </View>
+      ))}
+      <View style={styles.paperRule} />
+      <View style={styles.paperRow}>
+        <Text style={[styles.paperLabel, styles.paperTotalLabel]}>Amount paid</Text>
+        <Text style={[styles.paperValue, styles.paperTotal]}>{formatReceiptAmount(receipt.amount, receipt.currency)}</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+// An uploaded replacement is an arbitrary PDF we cannot draw natively; it
+// opens in the device's own PDF viewer instead.
+function NativeUploadedReceipt({ receipt }) {
+  return (
+    <View testID="receipt-native-uploaded" style={styles.pdfFallback}>
+      <ReceiptGlyph />
+      <Text style={styles.uploadedFile}>{receipt.fileName}</Text>
+      <Text style={styles.pdfFallbackText}>This receipt was uploaded as a PDF. Tap Open PDF to view it in your device's PDF viewer.</Text>
+    </View>
+  );
+}
+
 // Embeds the receipt PDF itself. On web the browser's PDF viewer renders it
-// in an iframe; native builds need a WebView/PDF package before they can embed.
+// in an iframe; on native see NativeReceiptDocument / NativeUploadedReceipt.
 function EmbeddedPdf({ receipt, dossier }) {
   const [pdfUrl, setPdfUrl] = useState(null);
 
@@ -89,11 +126,9 @@ function EmbeddedPdf({ receipt, dossier }) {
   }, [receipt, dossier]);
 
   if (Platform.OS !== 'web') {
-    return (
-      <View testID="receipt-pdf-unavailable" style={styles.pdfFallback}>
-        <Text style={styles.pdfFallbackText}>Embedded PDF preview is not available on this device yet. Use Download to open the receipt.</Text>
-      </View>
-    );
+    return receipt.fileUri
+      ? <NativeUploadedReceipt receipt={receipt} />
+      : <NativeReceiptDocument receipt={receipt} dossier={dossier} />;
   }
   if (!pdfUrl) return null;
   // react-native-web renders through react-dom, so a plain iframe works here.
@@ -105,7 +140,7 @@ function EmbeddedPdf({ receipt, dossier }) {
   });
 }
 
-function ReceiptPreview({ receipt, dossier, onClose }) {
+function ReceiptPreview({ receipt, dossier, onClose, onOpenPdf, busy }) {
   const theme = useAccessibilityColors();
   const tapTargets = useTapTargets();
   const { height } = useWindowDimensions();
@@ -116,6 +151,20 @@ function ReceiptPreview({ receipt, dossier, onClose }) {
         <View testID="receipt-preview" accessibilityViewIsModal style={[styles.previewSheet, { height: Math.round(height * 0.82), backgroundColor: theme.card, borderColor: theme.accent }]}>
           <View style={styles.previewHeader}>
             <Text style={styles.previewFile} numberOfLines={1}>{receipt.fileName}</Text>
+            {Platform.OS !== 'web' && (
+              <Pressable
+                testID="open-preview-pdf"
+                accessibilityRole="button"
+                accessibilityLabel="Open PDF"
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                onPress={onOpenPdf}
+                style={({ pressed }) => [styles.closeButton, { borderColor: theme.border }, tapTargets.largeTargets && tapTargets.style, busy && styles.disabled, pressed && styles.pressed]}
+              >
+                <Text style={styles.closeText}>OPEN PDF</Text>
+              </Pressable>
+            )}
             <Pressable
               testID="close-preview"
               accessibilityRole="button"
@@ -233,7 +282,7 @@ export default function PaymentReceiptScreen({ navigation, route }) {
       backLabel="Back to dossier"
       overlay={(
         <>
-          {previewing && <ReceiptPreview receipt={receipt} dossier={dossier} onClose={() => setPreviewing(false)} />}
+          {previewing && <ReceiptPreview receipt={receipt} dossier={dossier} busy={busy} onOpenPdf={download} onClose={() => setPreviewing(false)} />}
           <ConfirmDialog
             testID="remove-receipt-dialog"
             visible={confirmingRemove}
@@ -389,6 +438,19 @@ const styles = StyleSheet.create({
   closeButton: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
   closeText: { color: colors.text, fontFamily: monoFont, fontSize: 10, fontWeight: '700' },
   pdfFrame: { flex: 1, borderRadius: 4, overflow: 'hidden', backgroundColor: '#FFFFFF' },
-  pdfFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: colors.field },
+  pdfFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 20, backgroundColor: colors.field },
   pdfFallbackText: { color: colors.muted, fontSize: 13, textAlign: 'center' },
+  uploadedFile: { color: colors.green, fontFamily: monoFont, fontSize: 12, textAlign: 'center' },
+  // Native receipt page: dark ink on white, matching the generated PDF.
+  paper: { flex: 1, backgroundColor: '#FFFFFF' },
+  paperContent: { padding: 20 },
+  paperBrand: { color: '#111111', fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 10 },
+  paperHeading: { color: '#111111', fontSize: 22, fontWeight: '700', marginBottom: 6 },
+  paperTitle: { color: '#111111', fontSize: 15, marginBottom: 14 },
+  paperRule: { height: 1, backgroundColor: '#CCCCCC', marginVertical: 8 },
+  paperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingVertical: 7 },
+  paperLabel: { color: '#333333', fontSize: 12, flexShrink: 0 },
+  paperValue: { color: '#111111', fontSize: 12, fontWeight: '700', textAlign: 'right', flexShrink: 1 },
+  paperTotalLabel: { fontSize: 13, fontWeight: '700', color: '#111111' },
+  paperTotal: { fontSize: 16 },
 });

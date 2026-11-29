@@ -107,11 +107,34 @@ test('receipt PDF contains the receipt details and a valid cross-reference table
   expect(body.length).toBe(Number(length));
 });
 
-test('preview shows a fallback on native and a small close control', async () => {
+test('native preview renders the receipt page in-app with a small close control', async () => {
   const tree = await render();
   await act(async () => byTestId(tree, 'preview-receipt').props.onPress());
-  expect(tree.root.findAll((node) => node.props.testID === 'receipt-pdf-unavailable').length).toBeGreaterThan(0);
+  expect(tree.root.findAll((node) => node.props.testID === 'receipt-native-document').length).toBeGreaterThan(0);
+  for (const value of ['PAYMENT RECEIPT', 'Dossier', 'SKY-8902-A', 'Neon Lights Festival', 'Amount paid', '$12,450.00 USD']) {
+    expect(textOf(tree)).toContain(value);
+  }
   expect(textOf(tree)).toContain('✕ CLOSE');
+  await act(async () => tree.unmount());
+});
+
+test('native preview opens the PDF in the device viewer', async () => {
+  Sharing.shareAsync.mockClear();
+  const tree = await render();
+  await act(async () => byTestId(tree, 'preview-receipt').props.onPress());
+  await act(async () => byTestId(tree, 'open-preview-pdf').props.onPress());
+  expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/TXN_SKY_99218_RECEIPT.pdf', expect.objectContaining({ mimeType: 'application/pdf' }));
+  await act(async () => tree.unmount());
+});
+
+test('native preview of an uploaded receipt points to the device PDF viewer', async () => {
+  Sharing.shareAsync.mockClear();
+  await replaceDossierReceipt(dossier.id, { name: 'UPLOADED.pdf', uri: 'file:///uploaded.pdf' });
+  const tree = await render();
+  await act(async () => byTestId(tree, 'preview-receipt').props.onPress());
+  expect(tree.root.findAll((node) => node.props.testID === 'receipt-native-uploaded').length).toBeGreaterThan(0);
+  await act(async () => byTestId(tree, 'open-preview-pdf').props.onPress());
+  expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///uploaded.pdf', expect.objectContaining({ dialogTitle: 'UPLOADED.pdf' }));
   await act(async () => tree.unmount());
 });
 

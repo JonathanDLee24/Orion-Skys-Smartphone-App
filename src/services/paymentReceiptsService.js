@@ -131,6 +131,19 @@ function pdfText(value) {
   return String(value ?? '').replace(/[^\x20-\x7E]/g, '').replace(/([\\()])/g, '\\$1');
 }
 
+// The label/value lines printed on a receipt. Shared by the generated PDF and
+// the native in-app preview so both always show the same details.
+export function receiptDocumentRows(receipt, dossier = {}) {
+  return [
+    ['Dossier', dossier.id],
+    ['Event', dossier.event],
+    ['Transaction ID', receipt.transactionId],
+    ['Payment method', receipt.paymentMethod],
+    ['Payer', receipt.payer ? `${receipt.payer.name} (${receipt.payer.role})` : ''],
+    ['Date paid', receipt.paidAt ? new Date(receipt.paidAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''],
+  ].filter(([, value]) => value);
+}
+
 // Placeholder until the backend stores the real receipt file: a one-page PDF
 // built from the receipt record, so preview and download show real content.
 export function buildReceiptPdf(receipt, dossier = {}) {
@@ -145,14 +158,7 @@ export function buildReceiptPdf(receipt, dossier = {}) {
   text(left, 664, 14, 'F1', receipt.title);
   rule(645);
 
-  const rows = [
-    ['Dossier', dossier.id],
-    ['Event', dossier.event],
-    ['Transaction ID', receipt.transactionId],
-    ['Payment method', receipt.paymentMethod],
-    ['Payer', receipt.payer ? `${receipt.payer.name} (${receipt.payer.role})` : ''],
-    ['Date paid', receipt.paidAt ? new Date(receipt.paidAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''],
-  ].filter(([, value]) => value);
+  const rows = receiptDocumentRows(receipt, dossier);
   let y = 615;
   rows.forEach(([label, value]) => {
     text(left, y, 11, 'F1', label);
