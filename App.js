@@ -44,6 +44,7 @@ import UnsuccessfulQRCodeScanScreen from './src/screens/UnsuccessfulQRCodeScanSc
 import QRCodeScannerScreen from './src/screens/QRCodeScannerScreen';
 import EmployeeQRCodeScreen from './src/screens/EmployeeQRCode';
 import PaymentResultScreen from './src/screens/PaymentResultScreen';
+import LaancDocumentReviewScreen from './src/screens/LaancDocumentReviewScreen';
 import MaintenanceWarningScreen from './src/screens/MaintenanceWarningScreen';
 import DroneUsageScreen from './src/screens/DroneUsageScreen';
 import MissingEquipmentAlertScreen from './src/screens/MissingEquipmentAlertScreen';
@@ -176,6 +177,7 @@ function AppShell() {
             <Stack.Screen name="DocumentDossier" component={DocumentDossierScreen} />
             <Stack.Screen name="PaymentReceipt" component={PaymentReceiptScreen} />
             <Stack.Screen name="DossierDelivery" component={DossierDeliveryScreen} />
+            <Stack.Screen name="LaancDocumentReview" component={LaancDocumentReviewScreen} />
             <Stack.Screen name="DispatchOverride" component={DispatchOverrideScreen} />
             <Stack.Screen name="DossierSentLog" component={DossierSentLogScreen} />
             <Stack.Screen name="ClientSignOff" component={ClientSignOffScreen} />

@@ -82,6 +82,7 @@ All routes are registered in `App.js` with `headerShown: false`; each screen ren
 | `ClientSignOff` | `ClientSignOffScreen.js` | Credential check and drawn or typed signature |
 | `DossierShowSelect` | `DossierShowSelectScreen.js` | Choose a show for document review |
 | `DocumentDossier` | `DocumentDossierScreen.js` | Dossier sections and test-PDF generation |
+| `LaancDocumentReview` | `LaancDocumentReviewScreen.js` | Admin review of the request contact, subject, LAANC demo reference and document attachments |
 | `QRCodeScanner` | `QRCodeScannerScreen.js` | Simulated staff/guest check-in scanner |
 | `EmployeeQRCode` | `EmployeeQRCode.js` | Personal employee QR badge |
 | `EmployeeSuccessfulScan` | `EmployeeSuccessfulScanScreen.js` | Staff check-in verification result |
@@ -114,6 +115,7 @@ Welcome
 │         ├→ QRCodeScanner
 │         └→ EmployeeQRCode
 └─ Admin Sign In → AdminLogin → DroneManifest
+     └→ AdminContracts → DossierShowSelect → DocumentDossier → LaancDocumentReview → DossierDelivery
 ```
 
 The logo in the shared header calls `navigation.popToTop()`, returning to `Welcome`. Account Settings is the one screen that overrides it, sending the logo back to the employee dashboard.
@@ -204,6 +206,7 @@ Reached from **Client sign-off** in My Account. It shows a verified credential p
 
 Reached from **Review documents** in My Account. Pick a mock show, review agreements, waivers, receipts and FAA flight plans, then press **Reconcile & Generate Complete PDF**. `dossierPdfService` writes a one-page test PDF locally and downloads it on web or shares it through `expo-sharing` on device; no server is involved.
 
+Admins can open **Review LAANC & delivery** from a dossier to review the event request contact, edit the email subject, select attachments and run local package checks before creating a delivery preview. Submitted bookings are linked to their event dossiers so the screen can display the saved venue address; missing booking locations block the package checks. The app has no FAA airspace data connection, so LAANC requirement is always reported as **undetermined** until the admin verifies it with an FAA-approved LAANC source. The admin must acknowledge that external verification and confirm the recipient, subject and attachments before creating a preview. This is a demo only: it does not connect to FAA/LAANC, verify airspace authorization, or send email. The preview records the address, undetermined screening status, subject, recipient and selected documents in the event's in-memory delivery log. The separate **Preview delivery status** action remains a simulated example; production authorization checks and email delivery require a backend, FAA/LAANC integration, provider integration and durable storage.
 #### Payment receipts (`PaymentReceiptScreen`, OSPSA-317)
 
 Admins tap the **Payment Receipts** card in a dossier; for employees the card is read-only. The page shows:
