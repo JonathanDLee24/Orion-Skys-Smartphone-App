@@ -59,7 +59,7 @@ test('admin dashboard links to Orion Skys operational screens', async () => {
     'Send survey',
     'Shared payments',
   ];
-  expect(expectedLabels).toHaveLength(12);
+  expect(expectedLabels).toHaveLength(13);
   // Fleet is reachable from the destinations grid only; the duplicate quick
   // action was consolidated away.
   expect(tree.root.findAll((node) => node.props.accessibilityLabel === 'Manage fleet')).toHaveLength(0);
@@ -147,7 +147,10 @@ test('admin contract selection and dossier details return within admin navigatio
     );
   });
   await act(async () => tree.root.findByProps({ accessibilityLabel: 'Open payment receipts' }).props.onPress());
-  expect(navigation.navigate).toHaveBeenLastCalledWith('PaymentReceiptAttachment', { adminMode: true });
+  expect(navigation.navigate).toHaveBeenLastCalledWith('PaymentReceipt', {
+    dossier: { id: 'SKY-8902-A', event: 'Neon Lights Festival' },
+    adminMode: true,
+  });
   const backButton = tree.root.find((node) => node.props.accessibilityLabel === 'Back to contracts');
   await act(async () => backButton.props.onPress());
   expect(navigation.navigate).toHaveBeenLastCalledWith('AdminContracts');

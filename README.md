@@ -204,6 +204,18 @@ Reached from **Client sign-off** in My Account. It shows a verified credential p
 
 Reached from **Review documents** in My Account. Pick a mock show, review agreements, waivers, receipts and FAA flight plans, then press **Reconcile & Generate Complete PDF**. `dossierPdfService` writes a one-page test PDF locally and downloads it on web or shares it through `expo-sharing` on device; no server is involved.
 
+#### Payment receipts (`PaymentReceiptScreen`, OSPSA-317)
+
+Admins tap the **Payment Receipts** card in a dossier; for employees the card is read-only. The page shows:
+
+- the **Contract & Event Record** the receipt is filed against: contract ID, event, client and contract total;
+- a **RECEIPT ATTACHED** or **MISSING RECEIPT** status, with whether the dossier is ready for compilation;
+- the attached PDF and its **Financial Record**: transaction ID, amount paid, payment method and payer;
+- **Preview**, **Download**, **Replace** and **Remove** actions. Remove asks for confirmation first, and **Attach receipt** appears once a receipt has been removed;
+- an **Audit Log** of every attach, replace and remove, with timestamps. Replaced or removed copies stay downloadable.
+
+On web, Preview shows the PDF in the browser's viewer. On iOS and Android it draws the receipt in the app, and an uploaded PDF opens in the device's PDF viewer. The dossier's Payment Receipts card shows the live status (VERIFIED or MISSING, the document count and when it last changed) and refreshes when you return from the receipt page. Receipts, contracts and the audit log are in-memory mocks in `src/services/paymentReceiptsService.js`, and audit entries record the actor as `Admin` until admin sessions carry an identity. This page replaces the earlier `PaymentReceiptAttachment` screen.
+
 Admins can open **Preview delivery status** from a dossier to inspect a simulated confirmation, per-recipient To/CC/BCC statuses, and that event's sent log. The preview does not send email or query a mail provider. Its event-scoped records exist only in memory for the current app session; production delivery and open/bounce updates require a backend, provider integration and durable storage.
 
 ### QR check-in
