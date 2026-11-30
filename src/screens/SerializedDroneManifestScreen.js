@@ -10,6 +10,7 @@ import {
 } from '../services/equipmentReadinessService';
 import { getFleet, getFleetStatusSummary } from '../services/droneDowntimeService';
 import { colors, monoFont, useResponsiveLayout } from '../theme';
+import { droneFleet } from '../data/droneFleet';
 
 function StateBadge({ state }) {
   const style = state === 'Available' ? styles.active : state === 'Maintenance' ? styles.service : styles.grounded;
@@ -53,9 +54,9 @@ export default function SerializedDroneManifestScreen({ navigation, route }) {
 
   const rows = useMemo(() => {
     const value = query.trim().toLowerCase();
-    if (!value) return fleet;
-    return fleet.filter((drone) => `${drone.id} ${drone.rfid} ${drone.availability}`.toLowerCase().includes(value));
-  }, [query, fleet]);
+    if (!value) return droneFleet;
+    return droneFleet.filter((drone) => `${drone.id} ${drone.rfid} ${drone.state}`.toLowerCase().includes(value));
+  }, [query]);
 
   return (
     <ScreenLayout
