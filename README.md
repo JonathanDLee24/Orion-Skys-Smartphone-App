@@ -177,7 +177,7 @@ On tablet and desktop the screen uses the same treatment as the review and recei
 
 ### Employee dashboard and events
 
-- Dashboard greets “Welcome back, Kenneth”, shows **scheduled shows** / **in review** counts, a **+ Schedule a show** button, the next chronological show (reference, status, date, venue, manage link), a “Review your show brief” action, and a help row. Both counts start at `00`: a pending request raises **IN REVIEW**, while confirmed upcoming shows raise **SCHEDULED SHOWS**. The events feed seeds its demo schedule on first visit. On desktop (1200+ px) the portal uses two columns — stats, schedule action, next action and help on the left; the next show on the right — so it fits one page at 1366×700 and larger. iPad/tablet and phone keep the previous centered single column (max 720 px).
+- Dashboard greets “Welcome back, Kenneth”, shows **scheduled shows** / **in review** counts, a **+ Schedule a show** button, a **Manage drone fleet** button in the same filled style (opens `DroneManifest`), the next chronological show (reference, status, date, venue, manage link), a “Review your show brief” action, and a help row. Both counts start at `00`: a pending request raises **IN REVIEW**, while confirmed upcoming shows raise **SCHEDULED SHOWS**. The events feed seeds its demo schedule on first visit. On desktop (1200+ px) the portal uses two columns — stats, schedule action, next action and help on the left; the next show on the right — so it fits one page at 1366×700 and larger. iPad/tablet and phone keep the previous centered single column (max 720 px).
 - The bottom navigation is shared (`EmployeeBottomNav`): HOME, SCHEDULE, EVENTS, ACCOUNT.
 - **Your events** (`EmployeeEventsScreen`) is the schedule feed:
   - Header path `CLIENT SCHEDULE // 2026`, title **Your events**, a **Credits** button (to the dedicated `Credits` workspace) and the EVENTS tab lit.
@@ -207,6 +207,19 @@ Reached from **Client sign-off** in My Account. It shows a verified credential p
 Reached from **Review documents** in My Account. Pick a mock show, review agreements, waivers, receipts and FAA flight plans, then press **Reconcile & Generate Complete PDF**. `dossierPdfService` writes a one-page test PDF locally and downloads it on web or shares it through `expo-sharing` on device; no server is involved.
 
 Admins can open **Review LAANC & delivery** from a dossier to review the event request contact, edit the email subject, select attachments and run local package checks before creating a delivery preview. Submitted bookings are linked to their event dossiers so the screen can display the saved venue address; missing booking locations block the package checks. The app has no FAA airspace data connection, so LAANC requirement is always reported as **undetermined** until the admin verifies it with an FAA-approved LAANC source. The admin must acknowledge that external verification and confirm the recipient, subject and attachments before creating a preview. This is a demo only: it does not connect to FAA/LAANC, verify airspace authorization, or send email. The preview records the address, undetermined screening status, subject, recipient and selected documents in the event's in-memory delivery log. The separate **Preview delivery status** action remains a simulated example; production authorization checks and email delivery require a backend, FAA/LAANC integration, provider integration and durable storage.
+#### Payment receipts (`PaymentReceiptScreen`, OSPSA-317)
+
+Admins tap the **Payment Receipts** card in a dossier; for employees the card is read-only. The page shows:
+
+- the **Contract & Event Record** the receipt is filed against: contract ID, event, client and contract total;
+- a **RECEIPT ATTACHED** or **MISSING RECEIPT** status, with whether the dossier is ready for compilation;
+- the attached PDF and its **Financial Record**: transaction ID, amount paid, payment method and payer;
+- **Preview**, **Download**, **Replace** and **Remove** actions. Remove asks for confirmation first, and **Attach receipt** appears once a receipt has been removed;
+- an **Audit Log** of every attach, replace and remove, with timestamps. Replaced or removed copies stay downloadable.
+
+On web, Preview shows the PDF in the browser's viewer. On iOS and Android it draws the receipt in the app, and an uploaded PDF opens in the device's PDF viewer. The dossier's Payment Receipts card shows the live status (VERIFIED or MISSING, the document count and when it last changed) and refreshes when you return from the receipt page. Receipts, contracts and the audit log are in-memory mocks in `src/services/paymentReceiptsService.js`, and audit entries record the actor as `Admin` until admin sessions carry an identity. This page replaces the earlier `PaymentReceiptAttachment` screen.
+
+Admins can open **Preview delivery status** from a dossier to inspect a simulated confirmation, per-recipient To/CC/BCC statuses, and that event's sent log. The preview does not send email or query a mail provider. Its event-scoped records exist only in memory for the current app session; production delivery and open/bounce updates require a backend, provider integration and durable storage.
 
 ### QR check-in
 
@@ -214,7 +227,7 @@ My Account links to the personal **Employee QR Code** (`EmployeeQRCode`, encodin
 
 ### Admin fleet manifest
 
-`SerializedDroneManifestScreen` is a static sample of six airframes with an airframe/RFID search, status badges, battery telemetry and a five-tab fleet bottom bar. Cyan (`colors.cyan`) is still used here and by the drone launch animation; the rest of the app uses lime, gold, green and red. The header is hard-coded to `TOTAL: 120 UNITS` while only six rows are mocked.
+`SerializedDroneManifestScreen` lists six sample airframes from the session fleet ledger with an airframe/RFID/state search, availability badges, battery telemetry, a readiness line (`LAUNCH-READY: 5 UNITS · MAINTENANCE: 1 · GROUNDED: 0`) and a five-tab fleet bottom bar. Each row also carries its OSPSA-254 equipment flag (`MISSING`, `FAILED` or `UNVERIFIED`) and opens the downtime child flow (`DroneDowntime`); the red banner opens the missing-equipment alert and its audit trail. The bar follows the app's lime accent (`colors.accent`) on the card surface, and cyan is only used for status tags. Every row shows a **FLAG / SERVICE** action. The header reports the live fleet size (`TOTAL: 6 UNITS`).
 
 ### Client account and settings
 
@@ -260,6 +273,7 @@ Colors live in `src/theme.js`:
 | `accent` | `#DAFF02` | Primary actions, active step, lime badge/check |
 | `accentTint` | `#1A2200` | Tinted active backgrounds |
 | `gold` | `#FFC107` | Pending review, conflicts, step-1 review title |
+| `goldTint` | `#171200` | Tinted warning/pending backgrounds |
 | `green` | `#00C795` | Confirmed/saved states |
 | `error` | `#FF3B30` | Booked dates, cancelled/destructive states |
 | `muted` | `#8C8C8C` | Secondary copy |
@@ -464,3 +478,15 @@ Pushing more commits updates an open PR automatically. After a PR merges, fast-f
 git checkout main
 git pull --ff-only
 ```
+
+## Drone downtime prototype
+
+The fleet manifest opens a session-only maintenance and follow-up ledger (`src/services/droneDowntimeService.js`). Records, timestamps, and audit events reset when the app reloads. Staff names are self-entered and no server-side authorization, durable audit log, shared inventory, or actual launch control exists. Do not use this prototype for operational flight safety decisions.
+
+Select a drone (**FLAG / SERVICE**) in the manifest. The child screen shows the airframe’s current state, whether it is launch-ready, and any open follow-up. Enter the issue, work performed (or "None yet"), the responsible staff member, and optionally a future local service time in `YYYY-MM-DDTHH:mm` format, then choose one of the three operational states:
+
+- **Available** — the work was finished on the spot. The record is logged closed with the staff member and timestamp and the drone stays launch-ready (**Log on-the-spot maintenance**).
+- **Maintenance** — scheduled or ongoing service. Creates an open follow-up and removes the drone from launch-ready inventory immediately, even if service is booked for later (**Flag drone for service**).
+- **Grounded/Downtime** — the drone is out of service. Also creates an open follow-up and is excluded from launch-ready inventory.
+
+While a follow-up is open the screen offers **Save follow-up** (log more work, keep it parked) and **Close follow-up with selected state**. Only closing with **Available** returns the drone to launch-ready inventory; closing with Maintenance or Grounded keeps it excluded. Every change appends an audit entry with timestamp, staff member, resulting state and work performed. The manifest readiness line and the admin dashboard’s **FLEET READINESS** strip both read the same ledger. Scheduling is a recorded timestamp only: it does not create a calendar event or send notifications.

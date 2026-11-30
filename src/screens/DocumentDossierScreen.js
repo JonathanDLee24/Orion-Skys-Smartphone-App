@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Text from '../components/AppText';
 import PrimaryButton from '../components/PrimaryButton';
 import ScreenLayout, { useScreenStyles } from '../components/ScreenLayout';
 import { downloadDossierPdf } from '../services/dossierPdfService';
 import { createPreviewDelivery } from '../services/dossierDeliveryService';
+import { fetchReceiptSummary, formatUpdatedAgo } from '../services/paymentReceiptsService';
 import { colors, monoFont, useResponsiveLayout } from '../theme';
 
 // Mock content for now; the dossier will load from the booking once the document service exists.
@@ -14,16 +15,37 @@ const dossier = { id: 'SKY-8902-A', event: 'Neon Lights Festival' };
 const DOCUMENT_GROUPS = [
   { key: 'agreement', icon: '▤', title: 'Drone Show Service Agreement', status: 'VERIFIED', count: 1, updated: '2H AGO' },
   { key: 'waivers', icon: '⚇', title: 'Liability Waivers', status: 'PENDING', count: 12, updated: '5M AGO' },
-  { key: 'receipts', icon: '▭', title: 'Payment Receipts', status: 'VERIFIED', count: 2, updated: '1D AGO' },
+  // Status, count and updated time come from the receipt service; see receiptGroup().
+  { key: 'receipts', icon: '▭', title: 'Payment Receipts', status: 'VERIFIED', count: 1, updated: '—' },
   { key: 'flightPlans', icon: '➤', title: 'FAA Flight Plans', status: 'VERIFIED', count: 4, updated: '12H AGO' },
 ];
+
+// The receipts group reflects the receipt actually attached to this dossier.
+function receiptGroup(group, summary) {
+  if (!summary) return group;
+  return {
+    ...group,
+    status: summary.attached ? 'VERIFIED' : 'MISSING',
+    count: summary.attached ? 1 : 0,
+    updated: formatUpdatedAgo(summary.updatedAt),
+  };
+}
 
 export default function DocumentDossierScreen({ navigation, route }) {
   const layout = useResponsiveLayout();
   const s = useScreenStyles();
   const [generating, setGenerating] = useState(false);
+  const [receiptSummary, setReceiptSummary] = useState(null);
   const activeDossier = route?.params?.dossier || dossier;
   const adminMode = route?.params?.adminMode === true;
+
+  const loadReceiptSummary = useCallback(() => {
+    fetchReceiptSummary(activeDossier.id).then(setReceiptSummary).catch(() => setReceiptSummary(null));
+  }, [activeDossier.id]);
+
+  useEffect(() => { loadReceiptSummary(); }, [loadReceiptSummary]);
+  // Refresh after returning from the receipt page, where it may have been replaced or removed.
+  useEffect(() => (navigation?.addListener ? navigation.addListener('focus', loadReceiptSummary) : undefined), [navigation, loadReceiptSummary]);
 
   async function generatePdf() {
     setGenerating(true);
@@ -53,10 +75,19 @@ export default function DocumentDossierScreen({ navigation, route }) {
     >
       <Text style={[s.label, styles.sectionLabel]}>// COMPILED OPERATIONS PACKAGE</Text>
       <View testID="document-groups" style={[styles.groups, layout.wide && styles.wideGroups]}>
-        {DOCUMENT_GROUPS.map((group) => {
+        {DOCUMENT_GROUPS.map((baseGroup) => {
+          const group = baseGroup.key === 'receipts' ? receiptGroup(baseGroup, receiptSummary) : baseGroup;
           const verified = group.status === 'VERIFIED';
+          const opensReceipts = adminMode && group.key === 'receipts';
+          const Card = opensReceipts ? Pressable : View;
+          const cardProps = opensReceipts ? {
+            accessibilityRole: 'button',
+            accessibilityLabel: 'Open payment receipts',
+            onPress: () => navigation.navigate('PaymentReceipt', { dossier: activeDossier, adminMode }),
+            style: ({ pressed }) => [s.card, layout.wide && styles.wideGroup, pressed && styles.pressed],
+          } : { style: [s.card, layout.wide && styles.wideGroup] };
           return (
-            <View key={group.key} style={[s.card, layout.wide && styles.wideGroup]}>
+            <Card key={group.key} {...cardProps}>
               <View style={styles.groupHeader}>
                 <Text style={styles.icon}>{group.icon}</Text>
                 <Text style={[styles.groupTitle, layout.wide && styles.wideGroupTitle]}>{group.title.toUpperCase()}</Text>
@@ -67,7 +98,7 @@ export default function DocumentDossierScreen({ navigation, route }) {
                 <Text style={styles.metaText}>{group.count} {group.count === 1 ? 'DOC' : 'DOCS'}</Text>
                 <Text style={styles.metaText}>UPDATED: {group.updated}</Text>
               </View>
-            </View>
+            </Card>
           );
         })}
       </View>
@@ -107,4 +138,5 @@ const styles = StyleSheet.create({
   divider: { marginVertical: 12 },
   groupMeta: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   metaText: { color: colors.muted, fontFamily: monoFont, fontSize: 10 },
+  pressed: { opacity: 0.72 },
 });
