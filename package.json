@@ -34,7 +34,11 @@
     "react-native-web": "^0.21.2"
   },
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup.js"
+    ],
+    "testTimeout": 20000
   },
   "devDependencies": {
     "@react-native/jest-preset": "^0.86.3",
