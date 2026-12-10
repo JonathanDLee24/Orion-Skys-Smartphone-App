@@ -59,14 +59,14 @@ In **CSC 190** we designed the product in Figma and built a working front-end pr
 
 ## Team Ciena
 
-| Name | GitHub |
-| --- | --- |
-| Jonathan David Lee | [@JonathanDLee24](https://github.com/JonathanDLee24) |
-| Wahid Sherzad | [@Wahid1sher](https://github.com/Wahid1sher) |
-| Ryan Hendricks | — |
-| Ivan Lin | — |
-| Saliman Noori | — |
-| Dharmang Shah | — |
+| Name | CSUS email | GitHub |
+| --- | --- | --- |
+| Ryan Hendricks | ryanhendricks@csus.edu | [@ryanhendricks1](https://github.com/ryanhendricks1) |
+| Jonathan Lee | jlee24@csus.edu | [@JonathanDLee24](https://github.com/JonathanDLee24) |
+| Dharmang Shah | djshah@csus.edu | [@dharmangshah](https://github.com/dharmangshah) |
+| Saliman Noori | salimannoori@csus.edu | [@Noori2003](https://github.com/Noori2003) |
+| Ivan Lin | ivanlin@csus.edu | [@0RandomGuy0](https://github.com/0RandomGuy0) |
+| Wahid Sherzad | wahidsherzad@csus.edu | [@Wahid1sher](https://github.com/Wahid1sher) |
 
 **Product owner:** Prashill Patel, Co-Founder, Orion Skys
 **Course:** CSC 190 Senior Project Part I, California State University, Sacramento — instructor Kenneth Elliott
@@ -454,51 +454,63 @@ npx expo export --platform web
 
 ## Timeline
 
+Taken from our Jira board ([OSPSA backlog](https://csus-team-ie9grfd5.atlassian.net/jira/software/projects/OSPSA/boards/34/backlog)): **75 user stories, 261 story points** in total under the epic *OSPSA-1 Orion Skys Portal Smartphone App*. Sprints are two weeks long.
+
+| | Stories | Story points |
+| --- | :---: | :---: |
+| Done in CSC 190 (Sprints 1–4) | 37 | 115 |
+| Remaining (Sprint 5 + CSC 191) | 38 | 146 |
+
 ### CSC 190 — Fall 2026 (completed)
 
-| Dates | Milestone | Key Jira work |
-| --- | --- | --- |
-| Sep – early Oct | Charter, requirements and Figma design | Project charter, cost estimate, 9 feature areas |
-| Oct 12 – 16 | Repository set up, payments, welcome screen, offline handling | OSPSA-33, OSPSA-67 |
-| Oct 20 – 28 | Admin login, scheduling conflict, final review, QR scan, PDF dossier | OSPSA-284, OSPSA-59, OSPSA-57, OSPSA-438, OSPSA-313 |
-| Nov 9 – 15 | Sign authorizations, event details, login protections, employee QR, events dashboard, admin dashboard, liability clauses, pending signatures | OSPSA-274, OSPSA-69, OSPSA-285, OSPSA-40, OSPSA-68, OSPSA-286, OSPSA-270, OSPSA-280 |
-| Nov 20 – 29 | Dossier delivery status, accessibility, failed scan, drone usage, LAANC dashboard, payment receipts, drone status, transmission validation | OSPSA-333, OSPSA-457, OSPSA-78, OSPSA-251, OSPSA-63, OSPSA-317, OSPSA-259, OSPSA-327 |
-| Dec | Senior Project Showcase | — |
+| Sprint | Dates | Pts | Key stories delivered |
+| --- | --- | :---: | --- |
+| Sprint 1 | Oct 11 – Oct 19 | 27 | Welcome screen (OSPSA-33), settings (48), client QR check-in pass (65), client dashboard (66), connection-lost overlay (67), drone manifest (258), fee review & checkout (340) |
+| Sprint 2 | Oct 20 – Nov 2 | 33 | Booking wizard (70), final review (57), booking receipt (56), scheduling conflict (58), QR scan results (72, 75), admin SSO sign-in (284), PDF dossier (313), payment result (373) |
+| Sprint 3 | Nov 7 – Nov 16 | 26 | Employee QR code (40), events dashboard (68), event details (69), liability clauses (270), sign authorization (274), pending signatures (280), login lockout (285), admin dashboard (286) |
+| Sprint 4 | Nov 16 – Nov 30 | 29 | LAANC dashboard (63), failed QR scan (78), drone flight hours (251), maintenance warnings (252), drone downtime (253), missing equipment (254), drone check-in (259), receipts (265, 317), dossier email review / status / resend (327, 333, 339), accessibility (457) |
+| Sprint 5 | Nov 30 – Dec 14 | 28 | *Planned:* payment info (49), cancellation request & confirmation (51, 52), support form (53), session timeout (287), split payments (367), refunds (388) |
+| — | Dec 11 | — | **Senior Project Showcase** |
 
 ### CSC 191 — Spring 2027 (planned)
 
-Planned from the backlog's key features. Final delivery to Orion Skys is due **May 20, 2027**.
+Sprints 6–8 are already scheduled in Jira. Sprints 9–12 are our **proposed** schedule for the 66 points still in the unscheduled backlog. Final delivery to Orion Skys is due **May 20, 2027**.
 
-| Sprint | Dates (approx.) | Goal | Charter feature area | Est. (pts) |
-| --- | --- | --- | --- | --- |
-| 1 | Jan 25 – Feb 7 | Backend foundation: cloud database, REST API, real sign-in with roles and server-side lockout | Admin access control | _TBD_ |
-| 2 | Feb 8 – Feb 21 | Bookings and events saved to the database; one-time client links (no account needed); emailed request receipts | Client onboarding | _TBD_ |
-| 3 | Feb 22 – Mar 7 | Live payments with Stripe: card, ACH and wallets, 50% deposit, card on file, webhooks, refunds | **Payment processing (Must Have)** | _TBD_ |
-| 4 | Mar 8 – Mar 21 | Contracts and waivers signed and stored; dossier compiled and emailed to the client | **Document compilation & delivery (Must Have)**, digital contracts | _TBD_ |
-| 5 | Mar 22 – Apr 4 | Real QR / camera check-in and venue access; FAA registration checks for each drone | QR badging, FAA verification | _TBD_ |
-| 6 | Apr 5 – Apr 18 | Fleet telemetry and RFID tracking; LAANC airspace workflow | Airspace / RFID telemetry | _TBD_ |
-| 7 | Apr 19 – May 2 | QuickBooks sync, accounting views and venue analytics | Accounting, venue analytics | _TBD_ |
-| 8 | May 3 – May 16 | Testing, bug fixes, app builds, deployment and user acceptance testing with Orion Skys | All | _TBD_ |
-| — | May 20, 2027 | **Final delivery and handoff** | — | — |
+| Sprint | Dates | Pts | Goal | Stories |
+| --- | --- | :---: | --- | --- |
+| Sprint 6 | Jan 25 – Feb 8 | 33 | **Fees, contracts & QuickBooks** | RFID flight duration (250), shared-payment permissions (289), contract archive (308), dossier progress (322), document download (345), itemized entry fee (350), site deposit terms (356), fleet-size pricing (387), QuickBooks sync status (424) |
+| Sprint 7 | Feb 8 – Feb 22 | 13 | **Load-out & payment testing** | Bulk equipment scan (255), contract audit trail (295), end-to-end payment testing (410) |
+| Sprint 8 | Feb 22 – Mar 8 | 6 | **Payment polish** | Consistent, error-free payment screens (411), app credits page (71) |
+| Sprint 9 *(proposed)* | Mar 8 – Mar 22 | 20 | **Backend live & real payments** | Database connection (456), login data validation (455), admin email/password login (283), card payments (354), itemized receipt (404) |
+| Sprint 10 *(proposed)* | Mar 22 – Apr 5 | 19 | **Camera QR & RFID** | Camera QR scanning (42), welcome buttons (36), RFID load-out workflow (256), RFID pairing (257), account hub (50) |
+| Sprint 11 *(proposed)* | Apr 5 – Apr 19 | 21 | **Airspace & flight ops** | Event map & live telemetry (59), venue profile (60), NOTAM feed (64), TFR intercept warning (233), controlled-airspace warning (430) |
+| Sprint 12 *(proposed)* | Apr 19 – May 3 | 6 | **Client support & release prep** | Coordinator message thread (54), client support dashboard (55), app store / TestFlight builds |
+| — | May 3 – May 20 | — | **Final testing, user acceptance with Orion Skys, handoff** | — |
+| — | **May 20, 2027** | — | **Final delivery** | — |
 
 ```mermaid
 gantt
-    title CSC 191 plan (Spring 2027)
+    title Orion Skys project timeline (from Jira)
     dateFormat YYYY-MM-DD
     axisFormat %b %d
-    section Foundation
-    Backend, database, real auth        :s1, 2027-01-25, 14d
-    Persist bookings, client links      :s2, after s1, 14d
-    section Must-have features
-    Stripe payments                     :crit, s3, after s2, 14d
-    Contracts and dossier delivery      :crit, s4, after s3, 14d
-    section Operations
-    QR check-in, FAA registration       :s5, after s4, 14d
-    Telemetry, RFID, LAANC              :s6, after s5, 14d
-    QuickBooks, analytics               :s7, after s6, 14d
-    section Release
-    Testing, deployment, UAT            :s8, after s7, 14d
-    Final delivery                      :milestone, 2027-05-20, 0d
+    section CSC 190
+    Sprint 1 · 27 pts                  :done, 2026-10-11, 2026-10-19
+    Sprint 2 · 33 pts                  :done, 2026-10-20, 2026-11-02
+    Sprint 3 · 26 pts                  :done, 2026-11-07, 2026-11-16
+    Sprint 4 · 29 pts                  :done, 2026-11-16, 2026-11-30
+    Sprint 5 · 28 pts                  :active, 2026-11-30, 2026-12-14
+    Showcase                           :milestone, 2026-12-11, 0d
+    section CSC 191 (scheduled in Jira)
+    Sprint 6 · fees, contracts, QuickBooks · 33 pts   :2027-01-25, 2027-02-08
+    Sprint 7 · load-out, payment testing · 13 pts     :2027-02-08, 2027-02-22
+    Sprint 8 · payment polish · 6 pts                 :2027-02-22, 2027-03-08
+    section CSC 191 (proposed)
+    Sprint 9 · backend + card payments · 20 pts       :crit, 2027-03-08, 2027-03-22
+    Sprint 10 · camera QR + RFID · 19 pts             :2027-03-22, 2027-04-05
+    Sprint 11 · airspace + flight ops · 21 pts        :2027-04-05, 2027-04-19
+    Sprint 12 · support + release prep · 6 pts        :2027-04-19, 2027-05-03
+    Testing, UAT, handoff                             :2027-05-03, 2027-05-20
+    Final delivery                                    :milestone, 2027-05-20, 0d
 ```
 
 ---
